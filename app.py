@@ -3,63 +3,161 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
-import plotly.graph_objects as go
 
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 
-# ==========================================
+# --------------------------------------------------
 # PAGE CONFIGURATION
-# ==========================================
+# --------------------------------------------------
 
 st.set_page_config(
-    page_title="Urban Climate Intelligence",
+    page_title="Climate Change Dashboard",
     page_icon="🌍",
     layout="wide"
 )
 
-# ==========================================
+# --------------------------------------------------
 # CUSTOM CSS
-# ==========================================
+# --------------------------------------------------
 
 st.markdown("""
 <style>
-.main {
-    background-color: #f5f7fb;
+
+/* Main background */
+.stApp {
+    background-color: #F1F5F9;
+    color: #172554;
 }
 
-[data-testid="stMetric"] {
+/* Main headings */
+h1, h2, h3, h4 {
+    color: #12304A !important;
+    font-weight: 700 !important;
+}
+
+/* General text */
+p, label {
+    color: #243B53;
+}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background-color: #12304A;
+}
+
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3,
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] span {
+    color: white !important;
+}
+
+/* Sidebar dropdowns */
+section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
     background-color: white;
-    padding: 18px;
+    color: #12304A;
+}
+
+/* Dropdown text */
+div[data-baseweb="select"] * {
+    color: #12304A !important;
+}
+
+/* Metric cards */
+div[data-testid="stMetric"] {
+    background-color: white;
+    padding: 20px;
     border-radius: 12px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid #D5E2EA;
+    box-shadow: 0px 2px 6px rgba(0,0,0,0.05);
 }
 
-h1 {
-    color: #16324f;
+div[data-testid="stMetricLabel"] {
+    color: #456278 !important;
 }
 
-h2, h3 {
-    color: #244b68;
+div[data-testid="stMetricValue"] {
+    color: #087F5B !important;
+    font-weight: bold;
 }
 
-[data-testid="stSidebar"] {
-    background-color: #eaf0f7;
+/* Buttons */
+.stButton button {
+    background-color: #168B70;
+    color: white !important;
+    border-radius: 8px;
+    border: none;
+    font-weight: bold;
+}
+
+.stButton button:hover {
+    background-color: #106B58;
+}
+
+/* Dataframe */
+div[data-testid="stDataFrame"] {
+    background-color: white;
+    border-radius: 10px;
+}
+
+/* Alerts */
+div[data-testid="stAlert"] {
+    border-radius: 10px;
+}
+
+/* Horizontal divider */
+hr {
+    border-color: #CBD5E1;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
+
+# --------------------------------------------------
+# TITLE
+# --------------------------------------------------
+
+st.title("🌍 Climate Change Analysis Dashboard")
+
+st.markdown(
+    "### Environmental Monitoring and Climate Data Visualization"
+)
+
+st.divider()
+
+
+# --------------------------------------------------
 # LOAD DATASET
-# ==========================================
+# --------------------------------------------------
 
 @st.cache_data
 def load_data():
-
     df = pd.read_csv("data (2).csv")
 
-    df["date"] = pd.to_datetime(df["date"])
+    df = df.drop_duplicates()
+
+    df = df.replace([np.inf, -np.inf], np.nan)
+
+    numeric_cols = df.select_dtypes(
+        include=np.number
+    ).columns
+
+    for col in numeric_cols:
+        df[col] = df[col].fillna(df[col].median())
+
+    categorical_cols = df.select_dtypes(
+        include="object"
+    ).columns
+
+    for col in categorical_cols:
+        if df[col].isnull().any():
+            mode = df[col].mode()
+            if not mode.empty:
+                df[col] = df[col].fillna(mode[0])
 
     return df
 
@@ -68,540 +166,274 @@ try:
     df = load_data()
 
 except FileNotFoundError:
-    st.error("data(2).csv not found. Place it inside your project folder.")
+    st.error(
+        "data (2).csv not found. "
+        "Place it inside your project folder."
+    )
     st.stop()
 
-# ==========================================
-# HEADER
-# ==========================================
 
-st.title("🌍 Urban Climate & Air Quality Intelligence")
+# --------------------------------------------------
+# SIDEBAR - DASHBOARD CONTROLS
+# --------------------------------------------------
 
-st.markdown("""
-### India's City-Wise Environmental Analytics Dashboard
+st.sidebar.title("⚙️ Dashboard Controls")
 
-Analyze temperature, rainfall, humidity and air pollution
-across eight major Indian cities.
-""")
+st.sidebar.markdown("### Dataset Information")
 
-st.divider()
+st.sidebar.success("Climate Dataset Loaded")
 
-# ==========================================
-# SIDEBAR FILTERS
-# ==========================================
-
-st.sidebar.title("🎛️ Dashboard Controls")
-
-st.sidebar.subheader("Filter Data")
-
-city_list = ["All Cities"] + sorted(df["city"].unique())
-
-selected_city = st.sidebar.selectbox(
-    "Select City",
-    city_list
+st.sidebar.write(
+    f"Total Records: {len(df)}"
 )
 
-season_list = ["All Seasons"] + sorted(df["season"].unique())
-
-selected_season = st.sidebar.selectbox(
-    "Select Season",
-    season_list
+st.sidebar.write(
+    f"Total Columns: {len(df.columns)}"
 )
 
-start_date = st.sidebar.date_input(
-    "Start Date",
-    value=df["date"].min().date()
-)
+numeric_cols = df.select_dtypes(
+    include=np.number
+).columns.tolist()
 
-end_date = st.sidebar.date_input(
-    "End Date",
-    value=df["date"].max().date()
-)
-
-if start_date > end_date:
-    st.error("Start date cannot be after end date.")
+if not numeric_cols:
+    st.error("No numerical columns found in the dataset.")
     st.stop()
 
-# ==========================================
-# FILTER DATA
-# ==========================================
+selected_variable = st.sidebar.selectbox(
+    "Select Climate Variable",
+    numeric_cols
+)
 
-data = df.copy()
+st.sidebar.markdown("---")
 
-if selected_city != "All Cities":
+st.sidebar.markdown("### Visualization Settings")
 
-    data = data[data["city"] == selected_city]
+chart_type = st.sidebar.selectbox(
+    "Select Chart Type",
+    ["Line Chart", "Bar Chart", "Histogram"]
+)
 
-if selected_season != "All Seasons":
 
-    data = data[data["season"] == selected_season]
+# --------------------------------------------------
+# ENVIRONMENTAL OVERVIEW
+# --------------------------------------------------
 
-data = data[
-    (data["date"] >= pd.Timestamp(start_date)) &
-    (data["date"] <= pd.Timestamp(end_date))
-]
-
-if data.empty:
-
-    st.warning("No data available for the selected filters.")
-    st.stop()
-
-# ==========================================
-# KPI CARDS
-# ==========================================
-
-st.subheader("📊 Environmental Overview")
+st.header("🌱 Environmental Overview")
 
 col1, col2, col3, col4 = st.columns(4)
 
 col1.metric(
     "Total Records",
-    f"{len(data):,}"
+    f"{len(df):,}"
 )
 
 col2.metric(
-    "Average Temperature",
-    f"{data['max_temperature_c'].mean():.1f} °C"
+    "Climate Variables",
+    len(numeric_cols)
 )
 
 col3.metric(
-    "Average AQI",
-    f"{data['aqi'].mean():.0f}"
+    "Average Value",
+    f"{df[selected_variable].mean():.2f}"
 )
 
 col4.metric(
-    "Total Rainfall",
-    f"{data['rainfall_mm'].sum():,.1f} mm"
+    "Maximum Value",
+    f"{df[selected_variable].max():.2f}"
 )
 
 st.divider()
 
-# ==========================================
-# DASHBOARD TABS
-# ==========================================
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-    "🏠 Overview",
-    "🌡️ Weather",
-    "🌫️ Air Quality",
-    "📈 Correlation",
-    "🧠 PCA Analysis",
-    "🚨 Outliers"
-])
+# --------------------------------------------------
+# DATASET PREVIEW
+# --------------------------------------------------
 
-# ==========================================
-# TAB 1 - OVERVIEW
-# ==========================================
+st.header("📊 Climate Dataset Overview")
 
-with tab1:
+st.dataframe(
+    df,
+    use_container_width=True
+)
 
-    st.subheader("City-Wise Air Quality Comparison")
-
-    city_aqi = data.groupby(
-        "city", as_index=False
-    )["aqi"].mean()
-
-    fig = px.bar(
-        city_aqi,
-        x="city",
-        y="aqi",
-        color="aqi",
-        color_continuous_scale="RdYlGn_r",
-        title="Average AQI Across Indian Cities"
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-
-        st.subheader("AQI Category Distribution")
-
-        category = data["aqi_category"].value_counts().reset_index()
-
-        category.columns = ["Category", "Count"]
-
-        fig = px.pie(
-            category,
-            names="Category",
-            values="Count",
-            hole=0.45
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-    with col2:
-
-        st.subheader("Season Distribution")
-
-        season = data["season"].value_counts().reset_index()
-
-        season.columns = ["Season", "Count"]
-
-        fig = px.bar(
-            season,
-            x="Season",
-            y="Count",
-            color="Season"
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-    st.subheader("Dataset Preview")
-
-    st.dataframe(data.head(15), use_container_width=True)
-
-# ==========================================
-# TAB 2 - WEATHER ANALYSIS
-# ==========================================
-
-with tab2:
-
-    st.subheader("Temperature Analysis")
-
-    temperature = data.groupby(
-        "date", as_index=False
-    )[
-        ["max_temperature_c", "min_temperature_c"]
-    ].mean()
-
-    fig = px.line(
-        temperature,
-        x="date",
-        y=["max_temperature_c", "min_temperature_c"],
-        title="Maximum and Minimum Temperature Trends"
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-
-        st.subheader("Rainfall by Season")
-
-        rainfall = data.groupby(
-            "season", as_index=False
-        )["rainfall_mm"].mean()
-
-        fig = px.bar(
-            rainfall,
-            x="season",
-            y="rainfall_mm",
-            color="season",
-            title="Average Rainfall"
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-    with col2:
-
-        st.subheader("Humidity Analysis")
-
-        fig = px.histogram(
-            data,
-            x="humidity_percent",
-            nbins=25,
-            title="Humidity Distribution"
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-    st.subheader("Heatwave Statistics")
-
-    heatwave_days = int(data["heatwave_day"].sum())
-
-    st.metric("Total Heatwave Days", heatwave_days)
-
-# ==========================================
-# TAB 3 - AIR QUALITY ANALYSIS
-# ==========================================
-
-with tab3:
-
-    st.subheader("Air Quality Index Analysis")
-
-    fig = px.line(
-        data,
-        x="date",
-        y="aqi",
-        color="city" if selected_city == "All Cities" else None,
-        title="AQI Trend Over Time"
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-
-        st.subheader("PM2.5 Analysis")
-
-        fig = px.histogram(
-            data,
-            x="pm25_ug_m3",
-            nbins=30,
-            title="PM2.5 Distribution"
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-    with col2:
-
-        st.subheader("PM10 Analysis")
-
-        fig = px.histogram(
-            data,
-            x="pm10_ug_m3",
-            nbins=30,
-            title="PM10 Distribution"
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-    st.subheader("PM2.5 vs PM10 Relationship")
-
-    fig = px.scatter(
-        data,
-        x="pm25_ug_m3",
-        y="pm10_ug_m3",
-        color="aqi_category",
-        hover_data=["city", "date"],
-        title="Pollutant Relationship"
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
-
-# ==========================================
-# TAB 4 - CORRELATION ANALYSIS
-# ==========================================
-
-with tab4:
-
-    st.subheader("Correlation Heatmap")
-
-    features = [
-        "max_temperature_c",
-        "min_temperature_c",
-        "humidity_percent",
-        "rainfall_mm",
-        "wind_speed_kmh",
-        "pm25_ug_m3",
-        "pm10_ug_m3",
-        "aqi"
-    ]
-
-    correlation = data[features].corr()
-
-    fig = px.imshow(
-        correlation,
-        text_auto=".2f",
-        color_continuous_scale="RdBu_r",
-        zmin=-1,
-        zmax=1,
-        title="Correlation Between Environmental Variables"
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    st.write("""
-    **Interpretation:**
-
-    - +1 indicates a strong positive correlation.
-    - -1 indicates a strong negative correlation.
-    - 0 indicates little or no linear correlation.
-    """)
-
-# ==========================================
-# TAB 5 - PCA ANALYSIS
-# ==========================================
-
-with tab5:
-
-    st.subheader("Principal Component Analysis")
-
-    st.write("""
-    PCA reduces multiple environmental variables into
-    two principal components for easier visualization.
-    """)
-
-    features = [
-        "max_temperature_c",
-        "min_temperature_c",
-        "humidity_percent",
-        "rainfall_mm",
-        "wind_speed_kmh",
-        "pm25_ug_m3",
-        "pm10_ug_m3",
-        "aqi"
-    ]
-
-    pca_data = data[features].dropna()
-
-    if len(pca_data) >= 2:
-
-        scaler = StandardScaler()
-
-        scaled_data = scaler.fit_transform(pca_data)
-
-        pca = PCA(n_components=2)
-
-        components = pca.fit_transform(scaled_data)
-
-        pca_df = pd.DataFrame(
-            components,
-            columns=["PC1", "PC2"]
-        )
-
-        pca_df["City"] = data.loc[
-            pca_data.index, "city"
-        ].values
-
-        fig = px.scatter(
-            pca_df,
-            x="PC1",
-            y="PC2",
-            color="City",
-            title="PCA Visualization",
-            opacity=0.65
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-        variance = pca.explained_variance_ratio_
-
-        col1, col2, col3 = st.columns(3)
-
-        col1.metric(
-            "PC1 Variance",
-            f"{variance[0] * 100:.2f}%"
-        )
-
-        col2.metric(
-            "PC2 Variance",
-            f"{variance[1] * 100:.2f}%"
-        )
-
-        col3.metric(
-            "Total Variance",
-            f"{sum(variance) * 100:.2f}%"
-        )
-
-        variance_df = pd.DataFrame({
-            "Component": ["PC1", "PC2"],
-            "Variance": variance
-        })
-
-        fig = px.bar(
-            variance_df,
-            x="Component",
-            y="Variance",
-            title="Explained Variance"
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-    else:
-
-        st.warning("Not enough records for PCA.")
-
-# ==========================================
-# TAB 6 - OUTLIER DETECTION
-# ==========================================
-
-with tab6:
-
-    st.subheader("Outlier Detection Using IQR")
-
-    selected_feature = st.selectbox(
-        "Select Variable",
-        [
-            "aqi",
-            "max_temperature_c",
-            "pm25_ug_m3",
-            "pm10_ug_m3",
-            "rainfall_mm",
-            "humidity_percent"
-        ]
-    )
-
-    values = data[selected_feature].dropna()
-
-    q1 = values.quantile(0.25)
-
-    q3 = values.quantile(0.75)
-
-    iqr = q3 - q1
-
-    lower_limit = q1 - 1.5 * iqr
-
-    upper_limit = q3 + 1.5 * iqr
-
-    outliers = data[
-        (data[selected_feature] < lower_limit) |
-        (data[selected_feature] > upper_limit)
-    ]
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("Q1", round(q1, 2))
-
-    col2.metric("Q3", round(q3, 2))
-
-    col3.metric("IQR", round(iqr, 2))
-
-    st.write("Lower Limit:", round(lower_limit, 2))
-
-    st.write("Upper Limit:", round(upper_limit, 2))
-
-    st.metric("Total Outliers", len(outliers))
-
-    fig = px.box(
-        data,
-        y=selected_feature,
-        points="outliers",
-        title=f"Outlier Detection: {selected_feature}"
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    st.subheader("Outlier Records")
-
+with st.expander("View Statistical Summary"):
     st.dataframe(
-        outliers,
+        df.describe(),
         use_container_width=True
     )
 
-# ==========================================
-# DOWNLOAD DATASET
-# ==========================================
 
-st.divider()
+# --------------------------------------------------
+# CLIMATE VARIABLE VISUALIZATION
+# --------------------------------------------------
 
-st.subheader("📥 Download Data")
+st.header("📈 Climate Variable Analysis")
 
-csv = data.to_csv(index=False).encode("utf-8")
+st.subheader(f"Analysis of {selected_variable}")
+
+if chart_type == "Line Chart":
+
+    fig = px.line(
+        df,
+        y=selected_variable,
+        title=f"{selected_variable} Trend Analysis",
+        color_discrete_sequence=["#168B70"]
+    )
+
+elif chart_type == "Bar Chart":
+
+    fig = px.bar(
+        df,
+        y=selected_variable,
+        title=f"{selected_variable} Comparison",
+        color_discrete_sequence=["#3498DB"]
+    )
+
+else:
+
+    fig = px.histogram(
+        df,
+        x=selected_variable,
+        title=f"{selected_variable} Distribution",
+        color_discrete_sequence=["#16A085"]
+    )
+
+fig.update_layout(
+    plot_bgcolor="white",
+    paper_bgcolor="white",
+    font_color="#12304A",
+    title_font_color="#12304A",
+    xaxis_title="Data Records",
+    yaxis_title=selected_variable
+)
+
+st.plotly_chart(
+    fig,
+    use_container_width=True
+)
+
+
+# --------------------------------------------------
+# CORRELATION ANALYSIS
+# --------------------------------------------------
+
+st.header("🔗 Climate Correlation Analysis")
+
+if len(numeric_cols) >= 2:
+
+    correlation = df[numeric_cols].corr()
+
+    corr_fig = px.imshow(
+        correlation,
+        text_auto=".2f",
+        color_continuous_scale="RdBu_r",
+        title="Climate Variables Correlation Heatmap",
+        aspect="auto"
+    )
+
+    corr_fig.update_layout(
+        paper_bgcolor="white",
+        font_color="#12304A"
+    )
+
+    st.plotly_chart(
+        corr_fig,
+        use_container_width=True
+    )
+
+else:
+    st.info("At least two numerical variables are required.")
+
+
+# --------------------------------------------------
+# PCA ANALYSIS
+# --------------------------------------------------
+
+st.header("🧠 Principal Component Analysis (PCA)")
+
+if len(numeric_cols) >= 2:
+
+    X = df[numeric_cols].dropna()
+
+    if len(X) >= 2:
+
+        scaler = StandardScaler()
+
+        X_scaled = scaler.fit_transform(X)
+
+        pca = PCA()
+
+        pca_result = pca.fit_transform(X_scaled)
+
+        variance = pca.explained_variance_ratio_
+
+        pca_df = pd.DataFrame({
+            "Principal Component": [
+                f"PC{i+1}" for i in range(len(variance))
+            ],
+            "Explained Variance": variance,
+            "Cumulative Variance": np.cumsum(variance)
+        })
+
+        pca_fig = px.bar(
+            pca_df,
+            x="Principal Component",
+            y="Explained Variance",
+            title="PCA Explained Variance",
+            color_discrete_sequence=["#168B70"]
+        )
+
+        pca_fig.update_layout(
+            paper_bgcolor="white",
+            plot_bgcolor="white",
+            font_color="#12304A"
+        )
+
+        st.plotly_chart(
+            pca_fig,
+            use_container_width=True
+        )
+
+        st.subheader("PCA Variance Details")
+
+        st.dataframe(
+            pca_df,
+            use_container_width=True
+        )
+
+    else:
+        st.info("Not enough valid rows for PCA.")
+
+else:
+    st.info("PCA requires at least two numerical variables.")
+
+
+# --------------------------------------------------
+# DOWNLOAD CLEANED DATASET
+# --------------------------------------------------
+
+st.header("⬇️ Download Climate Dataset")
+
+csv = df.to_csv(index=False).encode("utf-8")
 
 st.download_button(
-    label="Download Filtered Dataset",
+    label="Download Cleaned Dataset",
     data=csv,
-    file_name="climate_filtered_data.csv",
+    file_name="cleaned_climate_data.csv",
     mime="text/csv"
 )
 
-# ==========================================
+
+# --------------------------------------------------
 # FOOTER
-# ==========================================
+# --------------------------------------------------
 
 st.divider()
 
-st.markdown("""
-<center>
-
-**Urban Climate & Air Quality Intelligence Dashboard**
-
-DAV Academic Project | Python | Streamlit | Plotly | Scikit-learn
-
-</center>
-""", unsafe_allow_html=True)
+st.markdown(
+    "<center style='color:#456278;'>"
+    "Climate Change Analysis Dashboard | "
+    "Data Analytics Project"
+    "</center>",
+    unsafe_allow_html=True
+)
