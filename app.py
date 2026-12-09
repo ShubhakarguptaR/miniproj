@@ -7,135 +7,227 @@ import plotly.express as px
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 
-# --------------------------------------------------
+# ==================================================
 # PAGE CONFIGURATION
-# --------------------------------------------------
+# ==================================================
 
 st.set_page_config(
-    page_title="Climate Change Dashboard",
+    page_title="Climate Change Analysis Dashboard",
     page_icon="🌍",
     layout="wide"
 )
 
-# --------------------------------------------------
-# CUSTOM CSS
-# --------------------------------------------------
+# ==================================================
+# PROFESSIONAL DASHBOARD THEME
+# ==================================================
 
 st.markdown("""
 <style>
 
-/* Main background */
+/* MAIN BACKGROUND */
 .stApp {
-    background-color: #F1F5F9;
-    color: #172554;
+    background-color: #F3F6FA !important;
+    color: #172B4D !important;
 }
 
-/* Main headings */
-h1, h2, h3, h4 {
-    color: #12304A !important;
-    font-weight: 700 !important;
+/* ALL MAIN HEADINGS */
+h1, h2, h3, h4, h5, h6 {
+    color: #102A43 !important;
+    font-weight: 800 !important;
+    opacity: 1 !important;
 }
 
-/* General text */
-p, label {
-    color: #243B53;
+/* STREAMLIT MARKDOWN HEADINGS */
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3,
+[data-testid="stMarkdownContainer"] h4 {
+    color: #102A43 !important;
+    opacity: 1 !important;
 }
 
-/* Sidebar */
+/* SUBHEADINGS */
+[data-testid="stSubheader"] {
+    color: #123B5D !important;
+}
+
+/* GENERAL TEXT */
+.stApp p,
+.stApp label,
+.stApp li {
+    color: #243B53 !important;
+}
+
+/* SIDEBAR BACKGROUND */
 section[data-testid="stSidebar"] {
-    background-color: #12304A;
+    background-color: #102A43 !important;
 }
 
+/* SIDEBAR HEADINGS AND TEXT */
 section[data-testid="stSidebar"] h1,
 section[data-testid="stSidebar"] h2,
 section[data-testid="stSidebar"] h3,
+section[data-testid="stSidebar"] h4,
 section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] span {
-    color: white !important;
+    color: #FFFFFF !important;
+    opacity: 1 !important;
 }
 
-/* Sidebar dropdowns */
+/* SIDEBAR DROPDOWNS */
 section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
-    background-color: white;
-    color: #12304A;
+    background-color: #FFFFFF !important;
 }
 
-/* Dropdown text */
-div[data-baseweb="select"] * {
-    color: #12304A !important;
+section[data-testid="stSidebar"] div[data-baseweb="select"] * {
+    color: #102A43 !important;
 }
 
-/* Metric cards */
+/* METRIC CARDS */
 div[data-testid="stMetric"] {
-    background-color: white;
-    padding: 20px;
-    border-radius: 12px;
-    border: 1px solid #D5E2EA;
-    box-shadow: 0px 2px 6px rgba(0,0,0,0.05);
+    background-color: #FFFFFF !important;
+    border: 1px solid #D1DCE8 !important;
+    padding: 20px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 3px 8px rgba(16,42,67,0.06);
 }
 
+/* METRIC LABELS */
 div[data-testid="stMetricLabel"] {
-    color: #456278 !important;
+    color: #334E68 !important;
 }
 
+/* METRIC VALUES */
 div[data-testid="stMetricValue"] {
     color: #087F5B !important;
-    font-weight: bold;
+    font-weight: 800 !important;
 }
 
-/* Buttons */
-.stButton button {
-    background-color: #168B70;
-    color: white !important;
-    border-radius: 8px;
-    border: none;
-    font-weight: bold;
+/* CHART CONTAINERS */
+div[data-testid="stPlotlyChart"] {
+    background-color: #FFFFFF !important;
+    border-radius: 12px !important;
+    padding: 10px !important;
 }
 
-.stButton button:hover {
-    background-color: #106B58;
-}
-
-/* Dataframe */
+/* DATAFRAME */
 div[data-testid="stDataFrame"] {
-    background-color: white;
-    border-radius: 10px;
+    background-color: #FFFFFF !important;
+    border-radius: 10px !important;
 }
 
-/* Alerts */
+/* BUTTONS */
+.stButton button,
+.stDownloadButton button {
+    background-color: #087F5B !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 8px !important;
+    font-weight: bold !important;
+}
+
+.stButton button:hover,
+.stDownloadButton button:hover {
+    background-color: #065F46 !important;
+}
+
+/* EXPANDER */
+div[data-testid="stExpander"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+}
+
+/* ALERTS */
 div[data-testid="stAlert"] {
-    border-radius: 10px;
+    border-radius: 10px !important;
 }
 
-/* Horizontal divider */
+/* DIVIDERS */
 hr {
-    border-color: #CBD5E1;
+    border-color: #CBD5E1 !important;
+}
+
+/* LINKS */
+.stApp a {
+    color: #075985 !important;
+    font-weight: bold;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# --------------------------------------------------
-# TITLE
-# --------------------------------------------------
+# ==================================================
+# COMMON PLOTLY DESIGN
+# ==================================================
+
+def apply_chart_theme(fig):
+
+    fig.update_layout(
+        title_font=dict(
+            size=24,
+            color="#102A43",
+            family="Arial"
+        ),
+
+        font=dict(
+            size=14,
+            color="#243B53",
+            family="Arial"
+        ),
+
+        plot_bgcolor="#FFFFFF",
+        paper_bgcolor="#FFFFFF",
+
+        xaxis=dict(
+            title_font=dict(color="#102A43", size=15),
+            tickfont=dict(color="#243B53", size=12),
+            showgrid=True,
+            gridcolor="#E2E8F0"
+        ),
+
+        yaxis=dict(
+            title_font=dict(color="#102A43", size=15),
+            tickfont=dict(color="#243B53", size=12),
+            showgrid=True,
+            gridcolor="#E2E8F0"
+        ),
+
+        legend=dict(
+            font=dict(color="#102A43")
+        ),
+
+        margin=dict(l=30, r=30, t=75, b=40)
+    )
+
+    return fig
+
+
+# ==================================================
+# DASHBOARD TITLE
+# ==================================================
 
 st.title("🌍 Climate Change Analysis Dashboard")
 
-st.markdown(
-    "### Environmental Monitoring and Climate Data Visualization"
-)
+st.markdown("""
+### Environmental Monitoring and Climate Data Visualization
+
+Explore climate patterns, environmental indicators,
+statistical analysis and principal component analysis.
+""")
 
 st.divider()
 
 
-# --------------------------------------------------
+# ==================================================
 # LOAD DATASET
-# --------------------------------------------------
+# ==================================================
 
 @st.cache_data
 def load_data():
+
     df = pd.read_csv("data (2).csv")
 
     df = df.drop_duplicates()
@@ -147,15 +239,21 @@ def load_data():
     ).columns
 
     for col in numeric_cols:
-        df[col] = df[col].fillna(df[col].median())
+
+        df[col] = df[col].fillna(
+            df[col].median()
+        )
 
     categorical_cols = df.select_dtypes(
         include="object"
     ).columns
 
     for col in categorical_cols:
+
         if df[col].isnull().any():
+
             mode = df[col].mode()
+
             if not mode.empty:
                 df[col] = df[col].fillna(mode[0])
 
@@ -163,19 +261,22 @@ def load_data():
 
 
 try:
+
     df = load_data()
 
 except FileNotFoundError:
+
     st.error(
         "data (2).csv not found. "
         "Place it inside your project folder."
     )
+
     st.stop()
 
 
-# --------------------------------------------------
-# SIDEBAR - DASHBOARD CONTROLS
-# --------------------------------------------------
+# ==================================================
+# SIDEBAR DASHBOARD CONTROLS
+# ==================================================
 
 st.sidebar.title("⚙️ Dashboard Controls")
 
@@ -184,7 +285,7 @@ st.sidebar.markdown("### Dataset Information")
 st.sidebar.success("Climate Dataset Loaded")
 
 st.sidebar.write(
-    f"Total Records: {len(df)}"
+    f"Total Records: {len(df):,}"
 )
 
 st.sidebar.write(
@@ -195,18 +296,21 @@ numeric_cols = df.select_dtypes(
     include=np.number
 ).columns.tolist()
 
-if not numeric_cols:
+if len(numeric_cols) == 0:
+
     st.error("No numerical columns found in the dataset.")
+
     st.stop()
+
+
+st.sidebar.markdown("---")
+
+st.sidebar.markdown("### Visualization Settings")
 
 selected_variable = st.sidebar.selectbox(
     "Select Climate Variable",
     numeric_cols
 )
-
-st.sidebar.markdown("---")
-
-st.sidebar.markdown("### Visualization Settings")
 
 chart_type = st.sidebar.selectbox(
     "Select Chart Type",
@@ -214,9 +318,9 @@ chart_type = st.sidebar.selectbox(
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # ENVIRONMENTAL OVERVIEW
-# --------------------------------------------------
+# ==================================================
 
 st.header("🌱 Environmental Overview")
 
@@ -233,23 +337,25 @@ col2.metric(
 )
 
 col3.metric(
-    "Average Value",
+    f"Average {selected_variable}",
     f"{df[selected_variable].mean():.2f}"
 )
 
 col4.metric(
-    "Maximum Value",
+    f"Maximum {selected_variable}",
     f"{df[selected_variable].max():.2f}"
 )
 
 st.divider()
 
 
-# --------------------------------------------------
-# DATASET PREVIEW
-# --------------------------------------------------
+# ==================================================
+# DATASET OVERVIEW
+# ==================================================
 
 st.header("📊 Climate Dataset Overview")
+
+st.markdown("### Dataset Preview")
 
 st.dataframe(
     df,
@@ -257,19 +363,22 @@ st.dataframe(
 )
 
 with st.expander("View Statistical Summary"):
+
     st.dataframe(
         df.describe(),
         use_container_width=True
     )
 
 
-# --------------------------------------------------
-# CLIMATE VARIABLE VISUALIZATION
-# --------------------------------------------------
+# ==================================================
+# CLIMATE VARIABLE ANALYSIS
+# ==================================================
 
 st.header("📈 Climate Variable Analysis")
 
-st.subheader(f"Analysis of {selected_variable}")
+st.markdown(
+    f"### Analysis of {selected_variable}"
+)
 
 if chart_type == "Line Chart":
 
@@ -277,7 +386,7 @@ if chart_type == "Line Chart":
         df,
         y=selected_variable,
         title=f"{selected_variable} Trend Analysis",
-        color_discrete_sequence=["#168B70"]
+        color_discrete_sequence=["#087F5B"]
     )
 
 elif chart_type == "Bar Chart":
@@ -286,7 +395,7 @@ elif chart_type == "Bar Chart":
         df,
         y=selected_variable,
         title=f"{selected_variable} Comparison",
-        color_discrete_sequence=["#3498DB"]
+        color_discrete_sequence=["#2563EB"]
     )
 
 else:
@@ -295,17 +404,10 @@ else:
         df,
         x=selected_variable,
         title=f"{selected_variable} Distribution",
-        color_discrete_sequence=["#16A085"]
+        color_discrete_sequence=["#0F766E"]
     )
 
-fig.update_layout(
-    plot_bgcolor="white",
-    paper_bgcolor="white",
-    font_color="#12304A",
-    title_font_color="#12304A",
-    xaxis_title="Data Records",
-    yaxis_title=selected_variable
-)
+fig = apply_chart_theme(fig)
 
 st.plotly_chart(
     fig,
@@ -313,9 +415,9 @@ st.plotly_chart(
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # CORRELATION ANALYSIS
-# --------------------------------------------------
+# ==================================================
 
 st.header("🔗 Climate Correlation Analysis")
 
@@ -331,10 +433,7 @@ if len(numeric_cols) >= 2:
         aspect="auto"
     )
 
-    corr_fig.update_layout(
-        paper_bgcolor="white",
-        font_color="#12304A"
-    )
+    corr_fig = apply_chart_theme(corr_fig)
 
     st.plotly_chart(
         corr_fig,
@@ -342,12 +441,16 @@ if len(numeric_cols) >= 2:
     )
 
 else:
-    st.info("At least two numerical variables are required.")
+
+    st.info(
+        "At least two numerical variables "
+        "are required for correlation analysis."
+    )
 
 
-# --------------------------------------------------
+# ==================================================
 # PCA ANALYSIS
-# --------------------------------------------------
+# ==================================================
 
 st.header("🧠 Principal Component Analysis (PCA)")
 
@@ -368,11 +471,16 @@ if len(numeric_cols) >= 2:
         variance = pca.explained_variance_ratio_
 
         pca_df = pd.DataFrame({
+
             "Principal Component": [
-                f"PC{i+1}" for i in range(len(variance))
+                f"PC{i+1}"
+                for i in range(len(variance))
             ],
+
             "Explained Variance": variance,
+
             "Cumulative Variance": np.cumsum(variance)
+
         })
 
         pca_fig = px.bar(
@@ -380,21 +488,17 @@ if len(numeric_cols) >= 2:
             x="Principal Component",
             y="Explained Variance",
             title="PCA Explained Variance",
-            color_discrete_sequence=["#168B70"]
+            color_discrete_sequence=["#087F5B"]
         )
 
-        pca_fig.update_layout(
-            paper_bgcolor="white",
-            plot_bgcolor="white",
-            font_color="#12304A"
-        )
+        pca_fig = apply_chart_theme(pca_fig)
 
         st.plotly_chart(
             pca_fig,
             use_container_width=True
         )
 
-        st.subheader("PCA Variance Details")
+        st.markdown("### PCA Variance Details")
 
         st.dataframe(
             pca_df,
@@ -402,19 +506,25 @@ if len(numeric_cols) >= 2:
         )
 
     else:
+
         st.info("Not enough valid rows for PCA.")
 
 else:
-    st.info("PCA requires at least two numerical variables.")
+
+    st.info(
+        "PCA requires at least two numerical variables."
+    )
 
 
-# --------------------------------------------------
-# DOWNLOAD CLEANED DATASET
-# --------------------------------------------------
+# ==================================================
+# DOWNLOAD DATASET
+# ==================================================
 
 st.header("⬇️ Download Climate Dataset")
 
-csv = df.to_csv(index=False).encode("utf-8")
+csv = df.to_csv(
+    index=False
+).encode("utf-8")
 
 st.download_button(
     label="Download Cleaned Dataset",
@@ -424,16 +534,27 @@ st.download_button(
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # FOOTER
-# --------------------------------------------------
+# ==================================================
 
 st.divider()
 
 st.markdown(
-    "<center style='color:#456278;'>"
-    "Climate Change Analysis Dashboard | "
-    "Data Analytics Project"
-    "</center>",
+    """
+    <div style="
+        background-color:#102A43;
+        padding:18px;
+        border-radius:10px;
+        text-align:center;
+    ">
+        <h4 style="color:#FFFFFF !important; margin:0;">
+            Climate Change Analysis Dashboard
+        </h4>
+        <p style="color:#D9EAF7 !important; margin:6px 0 0 0;">
+            Data Analytics and Environmental Monitoring Project
+        </p>
+    </div>
+    """,
     unsafe_allow_html=True
 )
