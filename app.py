@@ -57,7 +57,7 @@ h2, h3 {
 @st.cache_data
 def load_data():
 
-    df = pd.read_csv("data.csv")
+    df = pd.read_csv("data (2).csv")
 
     df["date"] = pd.to_datetime(df["date"])
 
@@ -68,7 +68,7 @@ try:
     df = load_data()
 
 except FileNotFoundError:
-    st.error("data.csv not found. Place it inside your project folder.")
+    st.error("data(2).csv not found. Place it inside your project folder.")
     st.stop()
 
 # ==========================================
